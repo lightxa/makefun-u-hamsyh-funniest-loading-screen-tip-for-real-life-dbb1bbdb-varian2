@@ -1,30 +1,49 @@
-"""Loading screen tip about the fitted sheet battle."""
+"""A tiny pantry ledger that assembles one adult life loading tip."""
 
 from pathlib import Path
-
-ENTRY = (
-    "Tip: Put the fitted sheet on before bedtime, "
-    "because midnight you has the coordination of a haunted octopus."
-)
+import re
 
 
-def validate(text: str) -> None:
+LEDGER = {
+    "opening": "Tip: Never shop hungry;",
+    "promise": "you'll buy ingredients for a personality",
+    "expiry": "you abandon by Thursday,",
+    "rescue": "plus emergency cheese for tonight.",
+}
+
+
+def assemble_tip(rows):
+    """Join ledger rows in their declared order into one sentence."""
+    ordered = [rows[key] for key in ("opening", "promise", "expiry", "rescue")]
+    return " ".join(ordered)
+
+
+def validate_tip(text):
+    """Enforce the sealed gate plus the one sentence, 25 word brief."""
+    problems = []
     if not 1 <= len(text) <= 160:
-        raise ValueError("entry must be 1 to 160 characters")
+        problems.append("character count outside 1 to 160")
+    if not text.strip():
+        problems.append("blank entry")
     if len(text.split()) > 25:
-        raise ValueError("entry must be at most 25 words")
-    if text.count(".") != 1 or not text.endswith("."):
-        raise ValueError("entry must be a single sentence")
+        problems.append("more than 25 words")
+    if len(re.findall(r"[.!?](?:\s|$)", text)) != 1:
+        problems.append("not exactly one sentence")
+    if "\n" in text:
+        problems.append("contains a newline")
+    if problems:
+        raise ValueError("; ".join(problems))
+    return text
 
 
-def main() -> None:
-    validate(ENTRY)
-    output_path = Path("/output/entry.txt")
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(ENTRY + "\n", encoding="utf-8")
-    print(ENTRY)
-    print(f"characters={len(ENTRY)} words={len(ENTRY.split())}")
+def deliver(text, destination=Path("/output/entry.txt")):
+    """Write the checked tip and return a small receipt for the caller."""
+    checked = validate_tip(text)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(checked, encoding="utf-8")
+    return {"chars": len(checked), "words": len(checked.split())}
 
 
 if __name__ == "__main__":
-    main()
+    receipt = deliver(assemble_tip(LEDGER))
+    print(f"wrote entry: {receipt['chars']} chars, {receipt['words']} words")
